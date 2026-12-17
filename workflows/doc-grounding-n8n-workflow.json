@@ -1,0 +1,108 @@
+{
+  "id": "docground00000004",
+  "name": "Doc Grounding - Chunk, Retrieve, Check Citations (v1)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "doc-grounding",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "4c0e8a11-1f0d-4a6e-9a01-6a2b3c4d5e01",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 260],
+      "webhookId": "doc-grounding-demo"
+    },
+    {
+      "parameters": {
+        "operation": "chunk",
+        "text": "={{ $json.body.text }}",
+        "source": "={{ $json.body.source }}",
+        "chunkSize": 900,
+        "overlap": 150
+      },
+      "id": "4c0e8a11-1f0d-4a6e-9a01-6a2b3c4d5e02",
+      "name": "Chunk",
+      "type": "CUSTOM.docGrounding",
+      "typeVersion": 1,
+      "position": [260, 260],
+      "notes": "Heading-aware chunks. Loaded from /home/node/.n8n/custom, type CUSTOM.docGrounding."
+    },
+    {
+      "parameters": {
+        "operation": "retrieve",
+        "question": "={{ $json.body.question }}",
+        "topK": 4
+      },
+      "id": "4c0e8a11-1f0d-4a6e-9a01-6a2b3c4d5e03",
+      "name": "Retrieve",
+      "type": "CUSTOM.docGrounding",
+      "typeVersion": 1,
+      "position": [520, 260]
+    },
+    {
+      "parameters": {
+        "operation": "ground",
+        "question": "={{ $json.body.question }}"
+      },
+      "id": "4c0e8a11-1f0d-4a6e-9a01-6a2b3c4d5e04",
+      "name": "Ground",
+      "type": "CUSTOM.docGrounding",
+      "typeVersion": 1,
+      "position": [780, 260]
+    },
+    {
+      "parameters": {
+        "operation": "checkCitations",
+        "answer": "={{ $json.body.answer }}"
+      },
+      "id": "4c0e8a11-1f0d-4a6e-9a01-6a2b3c4d5e05",
+      "name": "Check Citations",
+      "type": "CUSTOM.docGrounding",
+      "typeVersion": 1,
+      "position": [1040, 260]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "4c0e8a11-1f0d-4a6e-9a01-6a2b3c4d5e06",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1300, 260]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Chunk", "type": "main", "index": 0 }]]
+    },
+    "Chunk": {
+      "main": [[{ "node": "Retrieve", "type": "main", "index": 0 }]]
+    },
+    "Retrieve": {
+      "main": [[{ "node": "Ground", "type": "main", "index": 0 }]]
+    },
+    "Ground": {
+      "main": [[{ "node": "Check Citations", "type": "main", "index": 0 }]]
+    },
+    "Check Citations": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": true,
+  "versionId": "4c0e8a11-2a40-4f7e-8c55-aa0000000004",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

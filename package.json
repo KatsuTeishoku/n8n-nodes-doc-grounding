@@ -1,0 +1,44 @@
+{
+  "name": "n8n-nodes-doc-grounding",
+  "version": "1.0.0",
+  "description": "Custom n8n node: heading-aware chunking, BM25 retrieval, grounded prompts, and citation checks. Free, local, no API key.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "bm25",
+    "rag",
+    "citations"
+  ],
+  "license": "MIT",
+  "author": "Jhaycee Anthony P. Acain",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "dist/nodes/DocGrounding/DocGrounding.node.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.js",
+    "pretest": "npm run build",
+    "test": "node --test test/core.test.js",
+    "benchmark": "node scripts/benchmark.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [],
+    "nodes": [
+      "dist/nodes/DocGrounding/DocGrounding.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^20.16.5",
+    "n8n-workflow": "3.5.3",
+    "typescript": "^5.6.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
