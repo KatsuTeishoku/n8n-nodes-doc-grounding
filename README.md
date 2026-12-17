@@ -76,7 +76,7 @@ Numbers are written by `scripts/benchmark.js` and `verify.ps1` into `test-eviden
 | Unit tests | 31/31 |
 | Lexical Hit@1 (8 questions) | 8/8 = 1.00 |
 | Paraphrase Hit@1 (2 questions) | 1/2 = 0.50 |
-| Chunk / retrieve mean latency | about 0.10 ms / 0.08 ms |
+| Chunk / retrieve mean latency | 0.129 ms (n=50) / 0.101 ms (n=100) |
 | Live webhook, grounded PTO answer | HTTP 200, section `Leave Policy > Paid Time Off` |
 | Software cost | $0 |
 

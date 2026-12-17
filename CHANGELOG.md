@@ -9,3 +9,5 @@ First release of the Doc Grounding custom node.
 - Windows PowerShell scripts to build, install into self-hosted n8n 3.5.8, publish the webhook workflow, and verify.
 - Install path is `/home/node/.n8n/custom`. Unverified community-package installs stay disabled.
 - Measured on this PC: 31/31 unit tests, lexical Hit@1 8/8, live webhook 3/3 HTTP 200.
+- README quotes those measured means: chunk 0.129 ms (n=50) and retrieve 0.101 ms (n=100).
+- Deck uses the 10 by 5.625 inch Project 1 theme.

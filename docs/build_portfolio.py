@@ -275,36 +275,24 @@ def build_html(bench: dict, live: list, memory: str) -> str:
 """
 
 
-def add_text_box(slide, left, top, width, height, text, size=18, bold=False, color=BLACK, align=PP_ALIGN.LEFT):
-    box = slide.shapes.add_textbox(left, top, width, height)
-    frame = box.text_frame
-    frame.word_wrap = True
-    paragraph = frame.paragraphs[0]
-    paragraph.alignment = align
-    run = paragraph.add_run()
-    run.text = text
-    run.font.size = Pt(size)
-    run.font.bold = bold
-    run.font.color.rgb = color
-    run.font.name = "Calibri"
-    return frame
-
-
-def add_bullets(slide, left, top, width, height, lines, size=18):
-    box = slide.shapes.add_textbox(left, top, width, height)
-    frame = box.text_frame
-    frame.word_wrap = True
-    for index, line in enumerate(lines):
-        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
-        paragraph.alignment = PP_ALIGN.LEFT
-        paragraph.level = 0
-        run = paragraph.add_run()
-        run.text = line
-        run.font.size = Pt(size)
-        run.font.color.rgb = BLACK
-        run.font.name = "Calibri"
-        paragraph.space_after = Pt(8)
-    return frame
+# Same type system as Self-Hosted-n8n-Docker-Deck-v2: 16:9, corner brackets,
+# Archivo titles, Inter body, Urbanist figures, ink on white.
+TITLE_FONT = "Archivo"
+BODY_FONT = "Inter"
+NUM_FONT = "Urbanist"
+CODE_FONT = "Consolas"
+INK = RGBColor(0x11, 0x11, 0x11)
+INK2 = RGBColor(0x22, 0x22, 0x22)
+DECK_MUTED = RGBColor(0x55, 0x55, 0x55)
+DECK_SOFT = RGBColor(0x66, 0x66, 0x66)
+PANEL = RGBColor(0xF5, 0xF5, 0xF5)
+HAIR = RGBColor(0xD4, 0xD4, 0xD4)
+CARD_BARS = (
+    RGBColor(0x11, 0x11, 0x11),
+    RGBColor(0x55, 0x55, 0x55),
+    RGBColor(0x33, 0x33, 0x33),
+    RGBColor(0x77, 0x77, 0x77),
+)
 
 
 def fill_bg(slide, color):
@@ -313,126 +301,304 @@ def fill_bg(slide, color):
     fill.fore_color.rgb = color
 
 
+def shape(slide, kind, x, y, w, h, fill, line=None, line_pt=1.0):
+    item = slide.shapes.add_shape(kind, Inches(x), Inches(y), Inches(w), Inches(h))
+    item.fill.solid()
+    item.fill.fore_color.rgb = fill
+    if line is None:
+        item.line.fill.background()
+    else:
+        item.line.color.rgb = line
+        item.line.width = Pt(line_pt)
+    return item
+
+
+def write(slide, x, y, w, h, text, font, size, bold=False, color=INK, align=PP_ALIGN.LEFT):
+    box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    frame = box.text_frame
+    frame.word_wrap = True
+    frame.margin_left = Inches(0)
+    frame.margin_right = Inches(0)
+    frame.margin_top = Inches(0)
+    frame.margin_bottom = Inches(0)
+    lines = text.split("\n")
+    for index, line in enumerate(lines):
+        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+        paragraph.alignment = align
+        paragraph.space_before = Pt(0)
+        paragraph.space_after = Pt(0)
+        run = paragraph.add_run()
+        run.text = line
+        run.font.size = Pt(size)
+        run.font.bold = bold
+        run.font.color.rgb = color
+        run.font.name = font
+    return frame
+
+
+def add_frame(slide):
+    fill_bg(slide, WHITE)
+    for x, y, w, h in (
+        (0.29, 0.23, 9.43, 0.018),
+        (0.29, 0.23, 0.018, 0.72),
+        (9.70, 0.23, 0.018, 0.72),
+        (0.29, 5.38, 9.43, 0.018),
+        (0.29, 4.68, 0.018, 0.72),
+        (9.70, 4.68, 0.018, 0.72),
+    ):
+        shape(slide, MSO_SHAPE.RECTANGLE, x, y, w, h, INK)
+    for x, y in ((0.25, 0.88), (9.68, 0.88), (0.25, 4.67), (9.68, 4.67)):
+        shape(slide, MSO_SHAPE.OVAL, x, y, 0.07, 0.07, INK)
+
+
+def stat(slide, x, y, number, label, number_size=26, width=1.85):
+    write(slide, x, y, width, 0.46, number, NUM_FONT, number_size, True)
+    write(slide, x, y + 0.5, width, 0.4, label, BODY_FONT, 11, False, DECK_MUTED)
+
+
+def card_row(slide, x, y, w, h, bar, title, detail, tag):
+    shape(slide, MSO_SHAPE.RECTANGLE, x, y, w, h, WHITE)
+    shape(slide, MSO_SHAPE.RECTANGLE, x, y, 0.06, h, bar)
+    write(slide, x + 0.16, y + 0.06, w - 0.85, 0.28, title, TITLE_FONT, 13)
+    write(slide, x + 0.16, y + 0.32, w - 0.85, 0.26, detail, BODY_FONT, 10, False, DECK_MUTED)
+    write(slide, x + w - 0.72, y + 0.08, 0.62, 0.24, tag, BODY_FONT, 9, True, DECK_SOFT, PP_ALIGN.RIGHT)
+
+
 def build_pptx(bench: dict, live: list, memory: str, png: Path) -> Path:
+    del png  # The Project 1 deck draws flow as type, not a pasted diagram.
     prs = Presentation()
-    prs.slide_width = Inches(13.333)
-    prs.slide_height = Inches(7.5)
+    prs.slide_width = Inches(10)
+    prs.slide_height = Inches(5.625)
+    prs.core_properties.author = "Jhaycee Anthony P. Acain"
+    prs.core_properties.title = "Doc Grounding Node"
+    prs.core_properties.subject = "Project 4 custom n8n node"
     blank = prs.slide_layouts[6]
     lex = bench["retrieval"]["lexical"]
     para = bench["retrieval"]["paraphrase"]
+    overall = bench["retrieval"]["all"]
+    latency = bench["latency"]
+    grounded = next(item for item in live if "PTO" in str(item.get("name")))
+    refusal = next(item for item in live if item.get("refusal"))
+    invalid = next(item for item in live if item.get("invalid_removed"))
+    lex_hits = sum(1 for row in lex["rows"] if row["hit_at_1"])
+    para_hits = sum(1 for row in para["rows"] if row["hit_at_1"])
 
-    def new_slide(title: str, dark: bool = False):
+    def new():
         slide = prs.slides.add_slide(blank)
-        fill_bg(slide, BLACK if dark else WHITE)
-        bar = slide.shapes.add_shape(
-            MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), prs.slide_width, Inches(0.12)
-        )
-        bar.fill.solid()
-        bar.fill.fore_color.rgb = WHITE if dark else BLACK
-        bar.line.fill.background()
-        add_text_box(
-            slide,
-            Inches(0.55),
-            Inches(0.28),
-            Inches(12.2),
-            Inches(0.7),
-            title,
-            size=32,
-            bold=True,
-            color=WHITE if dark else BLACK,
-        )
+        add_frame(slide)
         return slide
 
-    slide = new_slide("Doc Grounding Node", dark=True)
-    add_text_box(slide, Inches(0.55), Inches(1.6), Inches(12), Inches(1.2),
-                 "Project 4  ·  custom n8n node in TypeScript  ·  v1.0.0", size=22, color=WHITE)
-    add_text_box(slide, Inches(0.55), Inches(3.0), Inches(11.5), Inches(2.2),
-                 "Chunk a document, rank passages with BM25, and reject citation numbers that do not point at a real passage.\nRuns inside the self-hosted n8n from Project 1. No extra container. No API key. $0.",
-                 size=22, color=WHITE)
-    add_text_box(slide, Inches(0.55), Inches(6.5), Inches(10), Inches(0.5),
-                 "Jhaycee Anthony P. Acain  ·  15 December 2026", size=16, color=WHITE)
+    slide = new()
+    write(slide, 0.55, 0.48, 4.7, 0.28, "PROJECT OVERVIEW", BODY_FONT, 12, True)
+    write(slide, 0.55, 0.86, 4.8, 1.15, "Doc Grounding\nNode", TITLE_FONT, 32)
+    write(slide, 0.55, 2.15, 4.7, 0.55, "Custom TypeScript node for self-hosted n8n  ·  v1.0.0", TITLE_FONT, 13, False, INK2)
+    shape(slide, MSO_SHAPE.RECTANGLE, 0.55, 2.82, 4.55, 0.012, INK)
+    stat(slide, 0.55, 2.98, "$0", "software cost", width=1.7)
+    stat(slide, 2.45, 2.98, "15/15", "live checks verified", width=2.2)
+    write(slide, 0.55, 4.05, 4.7, 0.28, "Jhaycee Anthony P. Acain    |    15 Dec 2026", BODY_FONT, 11, True)
+    shape(slide, MSO_SHAPE.RECTANGLE, 5.5, 0.55, 4.05, 4.55, PANEL, HAIR, 1)
+    write(slide, 5.7, 0.7, 3.7, 0.24, "NODE AT A GLANCE", BODY_FONT, 11, True)
+    rows = (
+        (CARD_BARS[0], "Chunk", "Headings, 900 chars, SHA-256", "01"),
+        (CARD_BARS[1], "Retrieve", "BM25  ·  rank 1 is citation [1]", "02"),
+        (CARD_BARS[2], "Ground", "Numbered prompt, or a refusal", "03"),
+        (CARD_BARS[3], "Check Citations", "Drop markers that are not real", "04"),
+    )
+    for index, (bar, title, detail, tag) in enumerate(rows):
+        card_row(slide, 5.7, 1.08 + index * 0.78, 3.65, 0.68, bar, title, detail, tag)
+    write(slide, 5.7, 4.28, 3.65, 0.5, "Loaded as CUSTOM.docGrounding\ninside the Project 1 n8n container", BODY_FONT, 11, False, DECK_MUTED)
 
-    slide = new_slide("Why a custom node")
-    add_bullets(slide, Inches(0.55), Inches(1.4), Inches(12), Inches(5), [
-        "HTTP Request nodes can call a service. They cannot implement BM25 or a citation checker.",
-        "This package is compiled TypeScript, loaded by n8n as CUSTOM.docGrounding.",
-        "Four operations on one node: Chunk, Retrieve, Ground, Check Citations.",
-        "The demo workflow is six nodes: Webhook, the four operations, Respond.",
-        "Install path: /home/node/.n8n/custom. Unverified npm installs stay disabled.",
-    ], size=22)
+    slide = new()
+    write(slide, 0.55, 0.48, 9.0, 0.85, "ARCHITECTURE &\nSYSTEM FLOW", TITLE_FONT, 28)
+    write(slide, 0.55, 1.5, 9.0, 0.55, "No new container. The node runs in the n8n process. Only Caddy publishes the host port you already use.", BODY_FONT, 13, False, INK2)
+    stat(slide, 0.55, 2.15, "0", "extra containers", 28, 1.8)
+    stat(slide, 2.55, 2.15, "4", "operations", 28, 1.6)
+    stat(slide, 4.35, 2.15, "1", "webhook path", 28, 1.9)
+    stat(slide, 6.55, 2.15, "8443", "HTTPS via Caddy", 28, 2.5)
+    write(slide, 0.55, 3.35, 2.2, 0.22, "REQUEST FLOW", BODY_FONT, 11, True)
+    chips = ("Browser", "HTTPS :8443", "Caddy", "n8n 3.5.8", "Doc Grounding")
+    for index, label in enumerate(chips):
+        x = 0.55 + index * 1.85
+        shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, x, 3.68, 1.62, 0.48, INK if index in (0, 4) else WHITE, INK, 1.25)
+        write(slide, x + 0.08, 3.8, 1.46, 0.28, label, BODY_FONT, 11, True, WHITE if index in (0, 4) else INK, PP_ALIGN.CENTER)
+    write(slide, 0.55, 4.35, 9.0, 0.55, "Webhook  →  Chunk  →  Retrieve  →  Ground  →  Check Citations  →  Respond\nAn AI node can sit between Ground and Check Citations. Id docground00000004.", BODY_FONT, 12, False, DECK_MUTED)
 
-    slide = new_slide("Install these first")
-    add_bullets(slide, Inches(0.55), Inches(1.4), Inches(12), Inches(5.2), [
-        "Windows 11, Docker Desktop with the engine running.",
-        "Project 1 n8n container named n8n. Tested on n8n 3.5.8.",
-        "Node.js 20 or newer. Tested on v20.16.0. No Visual Studio build tools.",
-        "npm install uses --ignore-scripts. The type package's native addon is not used.",
-        "Edge, Python, and ffmpeg are only for rebuilding the PDF, deck, and demo.",
-    ], size=22)
+    slide = new()
+    shape(slide, MSO_SHAPE.RECTANGLE, 0.5, 0.5, 4.15, 4.6, INK)
+    write(slide, 0.72, 0.7, 3.8, 0.24, "HOW IT RANKS", BODY_FONT, 12, True, WHITE)
+    write(slide, 0.72, 1.05, 3.75, 1.3, "FOUR\nOPERATIONS", TITLE_FONT, 32, False, WHITE)
+    write(slide, 0.72, 2.55, 3.7, 0.9, "Overlap stays inside one section, so a short heading does not absorb the next paragraph.", BODY_FONT, 13, False, WHITE)
+    write(slide, 0.72, 3.6, 1.6, 0.4, "900", NUM_FONT, 26, True, WHITE)
+    write(slide, 2.4, 3.6, 1.8, 0.4, "150", NUM_FONT, 26, True, WHITE)
+    write(slide, 0.72, 4.05, 1.6, 0.4, "chunk size", BODY_FONT, 11, False, RGBColor(0xD4, 0xD4, 0xD4))
+    write(slide, 2.4, 4.05, 1.8, 0.4, "overlap, same section", BODY_FONT, 11, False, RGBColor(0xD4, 0xD4, 0xD4))
+    ops = (
+        ("01", "Chunk", "Heading breadcrumb and a SHA-256 per chunk."),
+        ("02", "Retrieve", "BM25, k1 1.5, b 0.75. Top hit is citation [1]."),
+        ("03", "Ground", "Numbered context. The refusal sentence is exact."),
+        ("04", "Check", "Out-of-range [n] is removed. grounded needs a real marker."),
+    )
+    for index, (num, title, detail) in enumerate(ops):
+        y = 0.55 + index * 1.15
+        write(slide, 4.9, y, 0.55, 0.36, num, NUM_FONT, 18, True)
+        write(slide, 5.5, y, 4.0, 0.32, title, TITLE_FONT, 16)
+        write(slide, 5.5, y + 0.34, 4.0, 0.55, detail, BODY_FONT, 12, False, DECK_MUTED)
 
-    slide = new_slide("What each operation does")
-    add_bullets(slide, Inches(0.55), Inches(1.4), Inches(12), Inches(5.2), [
-        "Chunk — heading breadcrumb, 900-character pack, overlap inside one section, SHA-256.",
-        "Retrieve — BM25 (k1 1.5, b 0.75). Rank 1 becomes citation [1].",
-        "Ground — numbered context plus a prompt that demands citations or an exact refusal.",
-        "Check Citations — drop [n] outside the hit list. grounded is true only with a real marker.",
-        "A model is optional. Put it between Ground and Check Citations.",
-    ], size=22)
+    slide = new()
+    write(slide, 0.55, 0.45, 6.2, 0.85, "LIVE VERIFICATION\nRESULTS", TITLE_FONT, 28)
+    write(slide, 7.15, 0.5, 2.3, 0.55, "15/15", NUM_FONT, 32, True, align=PP_ALIGN.RIGHT)
+    write(slide, 6.3, 1.08, 3.15, 0.28, "checks passed, 0 failed", BODY_FONT, 12, False, DECK_MUTED, PP_ALIGN.RIGHT)
+    headers = ((0.55, "CHECK"), (3.15, "RESULT"), (4.55, "WHAT THE RUN SHOWED"))
+    for x, label in headers:
+        write(slide, x, 1.5, 2.4, 0.22, label, BODY_FONT, 10, True, DECK_SOFT)
+    shape(slide, MSO_SHAPE.RECTANGLE, 0.55, 1.76, 8.9, 0.01, INK)
+    checks = (
+        ("Unit tests", "31/31", "core.test.js, including section-boundary overlap"),
+        ("Install", "PASS", "CUSTOM.docGrounding in /home/node/.n8n/custom"),
+        ("Workflow", "PASS", "docground00000004 published on n8n 3.5.8"),
+        ("Grounded PTO", f"HTTP {grounded['http']}", f"{grounded['ms']} ms  ·  {grounded['section']}"),
+        ("Refusal", f"HTTP {refusal['http']}", f"{refusal['ms']} ms  ·  grounded false"),
+        ("Invalid [9]", f"HTTP {invalid['http']}", f"{invalid['ms']} ms  ·  {invalid['invalid_removed']} marker removed"),
+    )
+    for index, (name, result, detail) in enumerate(checks):
+        y = 1.86 + index * 0.48
+        write(slide, 0.55, y, 2.5, 0.36, name, TITLE_FONT, 13)
+        write(slide, 3.15, y, 1.3, 0.36, result, NUM_FONT, 13, True)
+        write(slide, 4.55, y, 4.9, 0.4, detail, BODY_FONT, 11, False, DECK_MUTED)
 
-    slide = new_slide("Workflow")
-    slide.shapes.add_picture(str(png), Inches(0.4), Inches(1.35), Inches(12.5), Inches(2.6))
-    add_text_box(slide, Inches(0.55), Inches(4.3), Inches(12), Inches(2.2),
-                 "POST https://localhost:8443/webhook/doc-grounding\nBody: source, text, question, answer.\nWorkflow id docground00000004. Publish, then restart n8n so the running process registers the webhook.",
-                 size=20)
+    slide = new()
+    write(slide, 0.55, 0.45, 5.2, 0.9, "BENCHMARK\nRESULTS", TITLE_FONT, 30)
+    write(slide, 0.55, 1.5, 4.5, 0.85, "8 documents, 16 chunks, 1,791 characters. Means from the v1.0.0 run on this PC.", BODY_FONT, 13, False, INK2)
+    write(slide, 0.55, 2.5, 4.4, 0.7, f"Lexical Hit@1  {lex_hits}/{lex['n']}\nParaphrase Hit@1  {para_hits}/{para['n']}", BODY_FONT, 14, True)
+    write(slide, 0.55, 3.4, 4.5, 0.9, f"All-in Hit@1 {overall['hit_at_1']:.2f}  ·  MRR@5 {overall['mrr_at_5']:.2f}\nn8n container {memory}", BODY_FONT, 13, False, DECK_MUTED)
+    tiles = (
+        (5.35, 0.55, f"{lex['hit_at_1']:.2f}", "lexical Hit@1"),
+        (7.45, 0.55, f"{para['hit_at_1']:.2f}", "paraphrase Hit@1"),
+        (5.35, 2.15, f"{latency['chunk']['mean_ms']:.3f}", "chunk mean, ms"),
+        (7.45, 2.15, f"{latency['retrieve']['mean_ms']:.3f}", "retrieve mean, ms"),
+        (5.35, 3.75, f"{latency['check']['mean_ms']:.3f}", "retrieve + check, ms"),
+        (7.45, 3.75, f"{grounded['ms']}", "PTO webhook, ms"),
+    )
+    for x, y, number, label in tiles:
+        shape(slide, MSO_SHAPE.RECTANGLE, x, y, 1.95, 1.4, PANEL, HAIR, 1)
+        write(slide, x + 0.12, y + 0.28, 1.7, 0.5, number, NUM_FONT, 22, True)
+        write(slide, x + 0.12, y + 0.88, 1.7, 0.36, label, BODY_FONT, 11, False, DECK_MUTED)
 
-    slide = new_slide("Start on Windows 11")
-    add_bullets(slide, Inches(0.55), Inches(1.35), Inches(12), Inches(5.4), [
-        "1. Docker Desktop running. Project 1 up (container n8n).",
-        "2. .\\scripts\\windows\\setup.ps1",
-        "3. .\\scripts\\windows\\build.ps1          unit tests, then compile",
-        "4. .\\scripts\\windows\\install-n8n.ps1     copy into the custom directory",
-        "5. .\\scripts\\windows\\import-workflow.ps1 publish, then restart",
-        "6. .\\scripts\\windows\\verify.ps1          expect 15/15 passed",
-    ], size=22)
+    slide = new()
+    write(slide, 0.55, 0.45, 9.0, 0.5, "FINDINGS & INTERPRETATION", TITLE_FONT, 26)
+    findings = (
+        ("01", "8/8", "LEXICAL HIT@1", "Questions that reuse the policy's own words ranked the right section first."),
+        ("02", "1/2", "PARAPHRASE HIT@1", '"Vacation days" ranked Sick Leave first. The policy says "PTO", not "vacation".'),
+        ("03", "0.101", "RETRIEVE MEAN, MS", "Ranking 16 chunks is a fraction of a millisecond. The 204.9 ms webhook is n8n and Caddy."),
+    )
+    for index, (num, number, label, detail) in enumerate(findings):
+        x = 0.5 + index * 3.1
+        shape(slide, MSO_SHAPE.RECTANGLE, x, 1.2, 2.95, 3.55, PANEL if index != 1 else INK)
+        ink = WHITE if index == 1 else INK
+        soft = RGBColor(0xD4, 0xD4, 0xD4) if index == 1 else DECK_MUTED
+        write(slide, x + 0.16, 1.38, 2.6, 0.28, num, BODY_FONT, 12, True, soft)
+        write(slide, x + 0.16, 1.75, 2.6, 0.28, label, BODY_FONT, 11, True, soft)
+        write(slide, x + 0.16, 2.15, 2.6, 0.7, number, NUM_FONT, 36, True, ink)
+        write(slide, x + 0.16, 3.15, 2.6, 1.3, detail, BODY_FONT, 13, False, ink)
 
-    grounded = next(item for item in live if "PTO" in str(item.get("name")))
-    slide = new_slide("Live result on this PC")
-    add_bullets(slide, Inches(0.55), Inches(1.4), Inches(12), Inches(5.2), [
-        f"Unit tests: 31/31 passed.",
-        f"Lexical Hit@1: {lex['rows'] and sum(1 for r in lex['rows'] if r['hit_at_1'])}/{lex['n']} = {lex['hit_at_1']:.2f}. MRR@5 {lex['mrr_at_5']:.2f}.",
-        f"Paraphrase Hit@1: {sum(1 for r in para['rows'] if r['hit_at_1'])}/{para['n']} = {para['hit_at_1']:.2f}. MRR@5 {para['mrr_at_5']:.2f}.",
-        f"PTO webhook: HTTP {grounded['http']} in {grounded['ms']} ms, section {grounded['section']}.",
-        f"Refusal and an invented [9] both returned grounded false. n8n memory: {memory}.",
-    ], size=20)
+    slide = new()
+    write(slide, 0.55, 0.45, 9.0, 0.45, "PRACTICAL USAGE", TITLE_FONT, 28)
+    write(slide, 0.55, 1.0, 9.0, 0.4, "One free node, four jobs on the n8n canvas you already run.", BODY_FONT, 14, False, INK2)
+    uses = (
+        ("01", "Check a draft", "Post the policy and the answer. The workflow says which [n] markers are real."),
+        ("02", "Any model", "Ground writes the prompt. Check Citations runs after the model, local or remote."),
+        ("03", "AI Agent tool", "usableAsTool is true, so an agent on the same canvas can call the node."),
+        ("04", "Portfolio proof", "TypeScript, BM25, and a live webhook, with the numbers in test-evidence/."),
+    )
+    for index, (num, title, detail) in enumerate(uses):
+        col = index % 2
+        row = index // 2
+        x = 0.5 + col * 4.7
+        y = 1.6 + row * 1.7
+        shape(slide, MSO_SHAPE.RECTANGLE, x, y, 4.45, 1.52, PANEL)
+        write(slide, x + 0.18, y + 0.16, 0.6, 0.4, num, NUM_FONT, 18, True)
+        write(slide, x + 0.85, y + 0.2, 3.3, 0.35, title, TITLE_FONT, 16)
+        write(slide, x + 0.18, y + 0.7, 4.05, 0.65, detail, BODY_FONT, 13, False, DECK_MUTED)
 
-    slide = new_slide("What the numbers mean")
-    add_bullets(slide, Inches(0.55), Inches(1.4), Inches(12), Inches(5.2), [
-        "When the question uses the policy's own words, rank 1 was correct 8 times out of 8.",
-        "Chunking and BM25 on 16 chunks averaged under 0.2 ms. The webhook's ~0.2 s is n8n overhead.",
-        '"Vacation days" missed Hit@1. The document says "PTO". BM25 does not know they match.',
-        "That miss is the reason to keep Project 3's embeddings for meaning, and this node for proof.",
-        "The labeled set is 10 questions. Do not treat 90% all-in Hit@1 as a product SLA.",
-    ], size=20)
+    slide = new()
+    write(slide, 0.55, 0.42, 9.0, 0.42, "PROS, CONS & LIMITATIONS", TITLE_FONT, 26)
+    shape(slide, MSO_SHAPE.RECTANGLE, 0.5, 1.0, 4.45, 2.55, PANEL)
+    shape(slide, MSO_SHAPE.RECTANGLE, 5.1, 1.0, 4.4, 2.55, INK)
+    write(slide, 0.7, 1.14, 4.05, 0.3, "PROS", BODY_FONT, 12, True)
+    write(slide, 5.3, 1.14, 4.0, 0.3, "CONS", BODY_FONT, 12, True, WHITE)
+    write(slide, 0.7, 1.52, 4.05, 1.85, "$0 software. No API key.\nRuns inside n8n. No second stack.\nCitations are checked, not trusted.\nLexical rank is deterministic.", BODY_FONT, 13)
+    write(slide, 5.3, 1.52, 4.0, 1.85, "BM25 misses synonyms.\nNo PDF parser in the node.\nSample webhook has no login.\nNo conversation memory.", BODY_FONT, 13, False, WHITE)
+    limits = (
+        ("10 questions", "Small labeled set"),
+        ("Localhost", "Webhook is open on 8443"),
+        ("Dev audit", "n8n-workflow is not shipped"),
+        ("Whole container", memory),
+    )
+    for index, (title, detail) in enumerate(limits):
+        x = 0.5 + index * 2.35
+        write(slide, x, 3.75, 2.2, 0.32, title, TITLE_FONT, 13)
+        write(slide, x, 4.1, 2.2, 0.55, detail, BODY_FONT, 11, False, DECK_MUTED)
 
-    slide = new_slide("Use it, and where it stops")
-    add_bullets(slide, Inches(0.55), Inches(1.4), Inches(12), Inches(5.2), [
-        "Use: check a drafted answer before you show it. Use: feed Ground's prompt to any model.",
-        "Pros: free, in-process, deterministic citations, no second Docker stack.",
-        "Limits: no synonyms, no PDF parser, no login on the sample webhook, no chat memory.",
-        "Security: no secrets in the repo. The node does not touch the network or the disk.",
-        "Cost: $0 software. Hardware is the n8n container you already run.",
-    ], size=20)
+    slide = new()
+    write(slide, 0.55, 0.42, 9.0, 0.42, "POTENTIAL & NEXT STEPS", TITLE_FONT, 26)
+    steps = (
+        ("01", "NPM PUBLISH", "Your account, then n8n's verified-node review.", "LOW"),
+        ("02", "SEMANTIC MODE", "Optional embeddings. Keep BM25 as the offline default.", "MEDIUM"),
+        ("03", "PDF TEXT IN", "Extract a text layer before Chunk. The node stays text-only.", "MEDIUM"),
+        ("04", "WEBHOOK AUTH", "Add authentication before 8443 leaves localhost.", "LOW"),
+        ("05", "LARGER LABELED SET", "Past 10 questions, including Filipino and Cebuano.", "MEDIUM"),
+        ("06", "KEEP THE INSTALL PATH", "Custom directory. Leave unverified packages off.", "LOW"),
+    )
+    for index, (num, title, detail, effort) in enumerate(steps):
+        col = index % 3
+        row = index // 3
+        x = 0.48 + col * 3.12
+        y = 1.1 + row * 2.05
+        write(slide, x, y, 0.7, 0.4, num, NUM_FONT, 20, True)
+        write(slide, x + 0.75, y + 0.04, 2.15, 0.36, title, TITLE_FONT, 13)
+        write(slide, x, y + 0.5, 2.9, 0.75, detail, BODY_FONT, 12, False, DECK_MUTED)
+        write(slide, x, y + 1.3, 2.9, 0.24, f"EFFORT   {effort}", BODY_FONT, 10, True, DECK_SOFT)
 
-    slide = new_slide("Next")
-    add_bullets(slide, Inches(0.55), Inches(1.5), Inches(12), Inches(4.5), [
-        "npm publish under your account, then n8n's verified-node review.",
-        "Optional embedding mode beside BM25. PDF text in. Webhook authentication.",
-        "A larger labeled set before quoting a retrieval rate outside this portfolio.",
-    ], size=24)
+    slide = new()
+    write(slide, 0.55, 0.42, 9.0, 0.4, "RUN IT ON THIS PC", TITLE_FONT, 26)
+    write(slide, 0.55, 0.9, 9.0, 0.32, "Project 1 must already be up. The container name is n8n.", BODY_FONT, 13, False, INK2)
+    run_steps = (
+        ("01", "DOCKER DESKTOP", "Engine running. docker ps shows n8n."),
+        ("02", "SETUP", r".\scripts\windows\setup.ps1"),
+        ("03", "BUILD", r".\scripts\windows\build.ps1"),
+        ("04", "INSTALL", r".\scripts\windows\install-n8n.ps1"),
+        ("05", "PUBLISH", r".\scripts\windows\import-workflow.ps1"),
+        ("06", "VERIFY", "Expect RESULT: 15/15 passed."),
+    )
+    for index, (num, title, detail) in enumerate(run_steps):
+        col = index % 3
+        row = index // 3
+        x = 0.48 + col * 3.12
+        y = 1.45 + row * 1.8
+        shape(slide, MSO_SHAPE.RECTANGLE, x, y, 2.95, 1.6, PANEL)
+        write(slide, x + 0.16, y + 0.14, 0.6, 0.36, num, NUM_FONT, 18, True)
+        write(slide, x + 0.8, y + 0.18, 1.95, 0.32, title, TITLE_FONT, 13)
+        write(slide, x + 0.16, y + 0.7, 2.6, 0.7, detail, BODY_FONT, 13, False, DECK_MUTED)
+
+    slide = new()
+    shape(slide, MSO_SHAPE.RECTANGLE, 0.5, 0.55, 4.35, 4.5, PANEL, HAIR, 1)
+    write(slide, 0.7, 0.72, 4.0, 0.22, "TRY THE WEBHOOK", BODY_FONT, 11, True, DECK_SOFT)
+    write(
+        slide,
+        0.7,
+        1.15,
+        3.95,
+        3.4,
+        "curl.exe -k -X POST\nhttps://localhost:8443\n  /webhook/doc-grounding\n-H \"Content-Type: application/json\"\n--data-binary\n  \"@sample-docs\\webhook-pto.json\"",
+        CODE_FONT,
+        13,
+    )
+    write(slide, 5.1, 0.7, 4.4, 0.24, "KEY TAKEAWAY", BODY_FONT, 12, True)
+    write(slide, 5.1, 1.1, 4.4, 1.5, "Citations you\ncan check", TITLE_FONT, 32)
+    write(slide, 5.1, 2.8, 4.4, 1.0, f"HTTP {grounded['http']} in {grounded['ms']} ms on the PTO sample.\n{lex_hits}/{lex['n']} lexical Hit@1. Software cost $0.", BODY_FONT, 14, False, INK2)
+    write(slide, 5.1, 4.15, 4.4, 0.55, "Jhaycee Anthony P. Acain\n15 December 2026  ·  v1.0.0", BODY_FONT, 13, True)
+
     return_path = DOCS / "Doc-Grounding-Node-Deck.pptx"
-    # We'll fix the last slide after seeing the problem — rewrite last slide content in white
-    # by clearing and the function already added black text. Handle after this function
-    # by not using dark for the last slide. I'll change approach: delete last and redo outside.
     prs.save(return_path)
     return return_path
 
