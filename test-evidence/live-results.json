@@ -1,0 +1,32 @@
+﻿[
+    {
+        "name":  "grounded PTO answer",
+        "http":  "200",
+        "ms":  204.9,
+        "pass":  true,
+        "grounded":  true,
+        "refusal":  false,
+        "invalid_removed":  0,
+        "section":  "Leave Policy \u003e Paid Time Off"
+    },
+    {
+        "name":  "refusal",
+        "http":  "200",
+        "ms":  113.5,
+        "pass":  true,
+        "grounded":  false,
+        "refusal":  true,
+        "invalid_removed":  0,
+        "section":  null
+    },
+    {
+        "name":  "invalid citation removed",
+        "http":  "200",
+        "ms":  135.4,
+        "pass":  true,
+        "grounded":  false,
+        "refusal":  false,
+        "invalid_removed":  1,
+        "section":  null
+    }
+]

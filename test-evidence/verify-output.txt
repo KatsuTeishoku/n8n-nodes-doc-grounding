@@ -1,0 +1,52 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261215045831
+Username: <redacted>
+RunAs User: <redacted>
+Configuration Name: 
+Machine: <redacted> (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\verify.ps1
+Process ID: 33492
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+
+== 1. Host tools ==
+
+  [PASS] setup.ps1
+
+== 2. Unit tests and build ==
+
+  [PASS] build.ps1 (unit tests)
+  [PASS] package.json n8n.nodes entry
+  [PASS] community node keyword
+  [PASS] workflow has 4 Doc Grounding nodes
+  [PASS] workflow id
+
+== 3. Install and publish ==
+
+  [PASS] install-n8n.ps1
+
+  [PASS] import-workflow.ps1
+  [PASS] node file is in the n8n custom directory
+  [PASS] n8n healthy after install
+
+== 4. Live webhooks ==
+  [PASS] grounded PTO answer: HTTP 200 in 204.9 ms grounded section=Leave Policy > Paid Time Off
+  [PASS] refusal: HTTP 200 in 113.5 ms refusal
+  [PASS] invalid citation removed: HTTP 200 in 135.4 ms invalid_removed=1
+
+== 5. Benchmark ==
+
+  [PASS] benchmark.js
+  [PASS] n8n memory sample: 676.6MiB / 7.621GiB
+**********************
+Windows PowerShell transcript end
+End time: 20261215045927
+**********************

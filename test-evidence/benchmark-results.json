@@ -1,0 +1,257 @@
+{
+  "measured_at": "2026-12-14T20:59:26.014Z",
+  "node": "v20.16.0",
+  "platform": "win32",
+  "chunk_count": 16,
+  "document_count": 8,
+  "handbook_chars": 1791,
+  "retrieval": {
+    "lexical": {
+      "n": 8,
+      "hit_at_1": 1,
+      "mrr_at_5": 1,
+      "rows": [
+        {
+          "id": "L1",
+          "kind": "lexical",
+          "question": "How many PTO days do full-time employees earn?",
+          "expected_source": "leave-policy.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "leave-policy.md",
+          "top_section": "Leave Policy > Paid Time Off"
+        },
+        {
+          "id": "L2",
+          "kind": "lexical",
+          "question": "Page the on-call engineer within how many minutes for a Sev-1?",
+          "expected_source": "incident-runbook.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "incident-runbook.md",
+          "top_section": "Incident Runbook > Sev-1"
+        },
+        {
+          "id": "L3",
+          "kind": "lexical",
+          "question": "How many times are failed webhooks retried?",
+          "expected_source": "api-pricing.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "api-pricing.md",
+          "top_section": "API Pricing FAQ > Webhooks"
+        },
+        {
+          "id": "L4",
+          "kind": "lexical",
+          "question": "How many approvals does every pull request need?",
+          "expected_source": "onboarding.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "onboarding.md",
+          "top_section": "Engineering Onboarding > Pull Requests"
+        },
+        {
+          "id": "L5",
+          "kind": "lexical",
+          "question": "Where is the guest Wi-Fi password printed?",
+          "expected_source": "office-wifi.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "office-wifi.md",
+          "top_section": "Office Wi-Fi > Guest Network"
+        },
+        {
+          "id": "L6",
+          "kind": "lexical",
+          "question": "What is the meal reimbursement cap in PHP?",
+          "expected_source": "reimbursement.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "reimbursement.md",
+          "top_section": "Reimbursement > Meals"
+        },
+        {
+          "id": "L7",
+          "kind": "lexical",
+          "question": "What time do database backups run?",
+          "expected_source": "backups.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "backups.md",
+          "top_section": "Backups > Schedule"
+        },
+        {
+          "id": "L8",
+          "kind": "lexical",
+          "question": "What are the front desk opening hours?",
+          "expected_source": "office-hours.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "office-hours.md",
+          "top_section": "Front Desk > Hours"
+        }
+      ]
+    },
+    "paraphrase": {
+      "n": 2,
+      "hit_at_1": 0.5,
+      "mrr_at_5": 0.75,
+      "rows": [
+        {
+          "id": "P1",
+          "kind": "paraphrase",
+          "question": "How many vacation days do staff receive each year?",
+          "expected_source": "leave-policy.md",
+          "rank": 2,
+          "hit_at_1": false,
+          "top_source": "leave-policy.md",
+          "top_section": "Leave Policy > Sick Leave"
+        },
+        {
+          "id": "P2",
+          "kind": "paraphrase",
+          "question": "When is the nightly database copy job?",
+          "expected_source": "backups.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "backups.md",
+          "top_section": "Backups > Schedule"
+        }
+      ]
+    },
+    "all": {
+      "n": 10,
+      "hit_at_1": 0.9,
+      "mrr_at_5": 0.95,
+      "rows": [
+        {
+          "id": "L1",
+          "kind": "lexical",
+          "question": "How many PTO days do full-time employees earn?",
+          "expected_source": "leave-policy.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "leave-policy.md",
+          "top_section": "Leave Policy > Paid Time Off"
+        },
+        {
+          "id": "L2",
+          "kind": "lexical",
+          "question": "Page the on-call engineer within how many minutes for a Sev-1?",
+          "expected_source": "incident-runbook.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "incident-runbook.md",
+          "top_section": "Incident Runbook > Sev-1"
+        },
+        {
+          "id": "L3",
+          "kind": "lexical",
+          "question": "How many times are failed webhooks retried?",
+          "expected_source": "api-pricing.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "api-pricing.md",
+          "top_section": "API Pricing FAQ > Webhooks"
+        },
+        {
+          "id": "L4",
+          "kind": "lexical",
+          "question": "How many approvals does every pull request need?",
+          "expected_source": "onboarding.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "onboarding.md",
+          "top_section": "Engineering Onboarding > Pull Requests"
+        },
+        {
+          "id": "L5",
+          "kind": "lexical",
+          "question": "Where is the guest Wi-Fi password printed?",
+          "expected_source": "office-wifi.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "office-wifi.md",
+          "top_section": "Office Wi-Fi > Guest Network"
+        },
+        {
+          "id": "L6",
+          "kind": "lexical",
+          "question": "What is the meal reimbursement cap in PHP?",
+          "expected_source": "reimbursement.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "reimbursement.md",
+          "top_section": "Reimbursement > Meals"
+        },
+        {
+          "id": "L7",
+          "kind": "lexical",
+          "question": "What time do database backups run?",
+          "expected_source": "backups.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "backups.md",
+          "top_section": "Backups > Schedule"
+        },
+        {
+          "id": "L8",
+          "kind": "lexical",
+          "question": "What are the front desk opening hours?",
+          "expected_source": "office-hours.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "office-hours.md",
+          "top_section": "Front Desk > Hours"
+        },
+        {
+          "id": "P1",
+          "kind": "paraphrase",
+          "question": "How many vacation days do staff receive each year?",
+          "expected_source": "leave-policy.md",
+          "rank": 2,
+          "hit_at_1": false,
+          "top_source": "leave-policy.md",
+          "top_section": "Leave Policy > Sick Leave"
+        },
+        {
+          "id": "P2",
+          "kind": "paraphrase",
+          "question": "When is the nightly database copy job?",
+          "expected_source": "backups.md",
+          "rank": 1,
+          "hit_at_1": true,
+          "top_source": "backups.md",
+          "top_section": "Backups > Schedule"
+        }
+      ]
+    }
+  },
+  "latency": {
+    "chunk": {
+      "n": 50,
+      "mean_ms": 0.129,
+      "p50_ms": 0.093,
+      "p95_ms": 0.399,
+      "min_ms": 0.082,
+      "max_ms": 0.595
+    },
+    "retrieve": {
+      "n": 100,
+      "mean_ms": 0.101,
+      "p50_ms": 0.072,
+      "p95_ms": 0.214,
+      "min_ms": 0.059,
+      "max_ms": 0.404
+    },
+    "check": {
+      "n": 100,
+      "mean_ms": 0.122,
+      "p50_ms": 0.085,
+      "p95_ms": 0.3,
+      "min_ms": 0.069,
+      "max_ms": 0.735
+    }
+  }
+}

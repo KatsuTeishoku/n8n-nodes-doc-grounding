@@ -22,20 +22,15 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 Copy-Item -LiteralPath (Join-Path $script:ProjectRoot 'package.json') -Destination $stage
 Copy-Item -LiteralPath (Join-Path $script:ProjectRoot 'dist') -Destination (Join-Path $stage 'dist') -Recurse
 
-& docker exec $script:N8nContainer sh -c 'rm -rf /tmp/doc-grounding-stage'
-if ($LASTEXITCODE -ne 0) { throw 'failed to clear the staging directory in the container' }
-& docker cp $stage "${script:N8nContainer}:/tmp/doc-grounding-stage"
-if ($LASTEXITCODE -ne 0) { throw 'docker cp failed' }
-
-$install = @"
-set -e
-rm -rf '$($script:CustomDir)'
-mkdir -p '$($script:CustomDir)/node_modules'
-cp -a /tmp/doc-grounding-stage/. '$($script:CustomDir)/'
-ln -sfn /usr/local/lib/node_modules/n8n/node_modules/n8n-workflow '$($script:CustomDir)/node_modules/n8n-workflow'
-chown -R node:node '$($script:CustomDir)'
-"@
-($install -replace "`r", '') | & docker exec -i $script:N8nContainer sh
+# A new directory each run. /tmp is sticky and this container drops all capabilities,
+# so root cannot delete another user's leftover files. Leaving old stages behind is harmless.
+$remote = '/tmp/dgstage-' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+& docker cp $stage "${script:N8nContainer}:$remote"
+if ($LASTEXITCODE -ne 0) { throw 'docker cp of the package failed' }
+& docker cp (Join-Path $script:ProjectRoot 'scripts\install-into-container.sh') "${script:N8nContainer}:/tmp/install-doc-grounding.sh"
+if ($LASTEXITCODE -ne 0) { throw 'docker cp of the install script failed' }
+# Strip CR so a Windows checkout cannot break BusyBox sh.
+& docker exec $script:N8nContainer sh -c "tr -d '\r' < /tmp/install-doc-grounding.sh > /tmp/install-doc-grounding-lf.sh && sh /tmp/install-doc-grounding-lf.sh '$remote'"
 if ($LASTEXITCODE -ne 0) { throw 'install inside the container failed' }
 
 & docker exec $script:N8nContainer node -e "const p='$($script:CustomDir)/dist/nodes/DocGrounding/DocGrounding.node.js'; const m=require(p); const n=new m.DocGrounding(); if(n.description.name!=='docGrounding') process.exit(2); console.log('class-ok operations='+n.description.properties.find(x=>x.name==='operation').options.length);"

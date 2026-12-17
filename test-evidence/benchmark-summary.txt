@@ -1,0 +1,8 @@
+documents: 8
+chunks: 16
+lexical Hit@1: 1 (8/8) MRR@5 1
+paraphrase Hit@1: 0.5 (1/2) MRR@5 0.75
+all Hit@1: 0.9 MRR@5 0.95
+chunk mean 0.129 ms (n=50)
+retrieve mean 0.101 ms (n=100)
+retrieve+check mean 0.122 ms (n=100)
