@@ -6,3 +6,4 @@ dist/
 Thumbs.db
 demo/raw/
 test-evidence/tmp/
+docs/export-deck.ps1

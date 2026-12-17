@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Doc Grounding Node — Documentation v1.0.0</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  body { font-family: "Segoe UI", Calibri, sans-serif; color: #111; font-size: 11pt; line-height: 1.45; }
+  h1 { font-size: 22pt; margin: 0 0 4px; }
+  h2 { font-size: 14pt; border-bottom: 2px solid #111; padding-bottom: 3px; margin-top: 22px; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin-top: 14px; page-break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #111; padding: 4px 6px; vertical-align: top; text-align: left; }
+  th { background: #111; color: #fff; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; }
+  .kicker { letter-spacing: 0.08em; font-size: 9pt; text-transform: uppercase; }
+  .muted { color: #333; }
+  img.diagram { width: 100%; border: 1px solid #111; }
+</style>
+</head>
+<body>
+<p class="kicker">Project 4 · v1.0.0 · AI automation portfolio · Jhaycee Anthony P. Acain</p>
+<h1>Doc Grounding Node</h1>
+<p>A custom n8n node written in TypeScript. Chunking, BM25 retrieval, a cited prompt, and citation checks. Free, local, installed into the self-hosted n8n from Project 1.</p>
+<p class="muted">Measured on this Windows 11 PC on 15 December 2026. n8n 3.5.8, Node.js v20.16.0. The node does not call a paid API.</p>
+
+<h2>1. What this project is</h2>
+<p>Projects 1 to 3 run n8n, an agent, and a vector chatbot as separate Docker stacks wired together with HTTP Request nodes. Project 4 is the piece that is actually an n8n node: TypeScript compiled to JavaScript, loaded by n8n's custom-node directory, and dropped on the canvas like any built-in node.</p>
+<p>The node does not generate an answer. It prepares and checks one. Chunk splits a document. Retrieve ranks passages with BM25. Ground writes a numbered context block. Check Citations deletes <code>[n]</code> markers that do not point at a retrieved passage. A language model, if you want one, sits between Ground and Check Citations.</p>
+
+<h2>2. Tools to install first</h2>
+<table>
+<tr><th>Tool</th><th>Required for</th><th>Version used here</th></tr>
+<tr><td>Windows 11 64-bit</td><td>PowerShell scripts</td><td>This PC, PowerShell 5.1</td></tr>
+<tr><td>Docker Desktop</td><td>Runs the Project 1 n8n container</td><td>Engine 29.10.1</td></tr>
+<tr><td>Project 1 self-hosted n8n</td><td>The editor that loads the node</td><td>n8nio/n8n 3.5.8, container name <code>n8n</code></td></tr>
+<tr><td>Node.js and npm</td><td>Compile TypeScript and run unit tests</td><td>v20.16.0, npm 10.8.1</td></tr>
+<tr><td>Microsoft Edge</td><td>Rebuild this PDF only</td><td>Installed with Windows</td></tr>
+<tr><td>Python 3, Pillow, python-pptx, ffmpeg</td><td>Rebuild the deck and the demo only</td><td>Python 3.11</td></tr>
+</table>
+<p>No C++ build tools. <code>npm install --ignore-scripts</code> is intentional: the TypeScript types come from <code>n8n-workflow</code>, which optionally compiles a native module this node never calls. No API key. No extra container.</p>
+
+<h2>3. How it works</h2>
+<p>n8n reads <code>/home/node/.n8n/custom</code> when the process starts and loads every <code>*.node.js</code> file. The installer copies the compiled package there, links <code>n8n-workflow</code> from the image so errors can use <code>NodeOperationError</code>, and restarts the container. The node type on the canvas is <code>CUSTOM.docGrounding</code>. That prefix is how n8n names every node loaded from the custom directory.</p>
+<p>This path does not flip <code>N8N_UNVERIFIED_PACKAGES_ENABLED</code>. On n8n 3.5 that flag defaults to false, which blocks unvetted npm community nodes. A folder the administrator copies in is a different, explicit trust decision.</p>
+<img class="diagram" src="diagrams/workflow.svg" alt="Webhook to Chunk, Retrieve, Ground, Check Citations, and Respond"/>
+<p>The published workflow id is <code>docground00000004</code>. Production URL: <code>POST /webhook/doc-grounding</code>. The body is <code>source</code>, <code>text</code>, <code>question</code>, and <code>answer</code>.</p>
+<h3>Chunk</h3>
+<p>Headings (<code>#</code> through <code>######</code>) become a breadcrumb such as <code>Leave Policy &gt; Paid Time Off</code>. Paragraphs pack up to 900 characters. A longer paragraph is split with overlap. Overlap is copied only inside the same section, so the next heading does not inherit the previous section's words. Each chunk gets a SHA-256. Empty text returns zero chunks. Text longer than 500,000 characters is rejected.</p>
+<h3>Retrieve</h3>
+<p>Okapi BM25, k1 = 1.5, b = 0.75, with a Lucene-style positive IDF. Tokens are lowercase words and numbers. A short stopword list is removed. Rank 1 is citation <code>[1]</code>. Passages with a score of zero are dropped. Top K defaults to 4 and cannot exceed 20.</p>
+<h3>Ground and Check Citations</h3>
+<p>Ground joins the hits into a numbered context and a prompt. The prompt tells the model to cite, and to answer with exactly <code>I don't have that in the provided documents.</code> when the context does not contain the answer. Check Citations parses <code>[n]</code> and <code>[n, m]</code>, drops numbers that are not ranks in the hit list, strips a trailing copy of the refusal sentence when a real citation remains, and sets <code>grounded</code> true only when at least one valid citation survives and the answer is not the refusal sentence.</p>
+
+<h2>4. Start it on Windows 11</h2>
+<ol>
+<li>Start Docker Desktop. Start Project 1 so <code>docker ps</code> shows <code>n8n</code> healthy.</li>
+<li>Open PowerShell in <code>n8n-nodes-doc-grounding</code>.</li>
+<li><code>Set-ExecutionPolicy -Scope Process Bypass</code></li>
+<li><code>.\scripts\windows\setup.ps1</code> — Node, npm, Docker, and the n8n container.</li>
+<li><code>.\scripts\windows\build.ps1</code> — <code>npm install --ignore-scripts</code>, 31 unit tests, TypeScript compile.</li>
+<li><code>.\scripts\windows\install-n8n.ps1</code> — copy into <code>/home/node/.n8n/custom</code> and restart n8n.</li>
+<li><code>.\scripts\windows\import-workflow.ps1</code> — import, publish, restart so the webhook is registered.</li>
+<li><code>.\scripts\windows\verify.ps1</code> — repeats the steps and calls the webhook. Expect <code>15/15 passed</code>.</li>
+</ol>
+<p>The first import is slow because the n8n CLI process waits on the Postgres migration lock. One to two minutes is normal. A 404 that says the webhook is not registered means publish has not been picked up yet. <code>import-workflow.ps1</code> restarts n8n after publish so the running process loads the node and the active workflow together.</p>
+
+<h2>5. Results</h2>
+<p>Unit tests: <strong>31 passed, 0 failed</strong>. Sample corpus: 8 markdown files, 16 chunks, 1791 characters combined.</p>
+<table>
+<tr><th>Set</th><th>n</th><th>Hit@1</th><th>MRR@5</th></tr>
+<tr><td>Lexical questions (the words are in the policy)</td><td>8</td><td>1.00 (100%)</td><td>1.00</td></tr>
+<tr><td>Paraphrase questions</td><td>2</td><td>0.50 (50%)</td><td>0.75</td></tr>
+<tr><td>All labeled questions</td><td>10</td><td>0.90</td><td>0.95</td></tr>
+</table>
+<table>
+<tr><th>Operation</th><th>Repeats</th><th>Mean</th><th>p50</th><th>p95</th></tr>
+<tr><td>Chunk the whole corpus</td><td>50</td><td>0.129 ms</td><td>0.093 ms</td><td>0.399 ms</td></tr>
+<tr><td>BM25 retrieve, top 4</td><td>100</td><td>0.101 ms</td><td>0.072 ms</td><td>0.214 ms</td></tr>
+<tr><td>Retrieve + citation check</td><td>100</td><td>0.122 ms</td><td>0.085 ms</td><td>0.3 ms</td></tr>
+</table>
+<p>Live calls through Caddy to the published webhook, after the node was loaded in n8n 3.5.8. n8n container memory at the time of the check: 676.6MiB / 7.621GiB.</p>
+<table>
+<tr><th>Case</th><th>HTTP</th><th>Time</th><th>grounded</th><th>Detail</th></tr>
+<tr><td>grounded PTO answer</td><td>200</td><td>204.9</td><td>True</td><td>Leave Policy &gt; Paid Time Off</td></tr><tr><td>refusal</td><td>200</td><td>113.5</td><td>False</td><td></td></tr><tr><td>invalid citation removed</td><td>200</td><td>135.4</td><td>False</td><td>1</td></tr>
+</table>
+<h3>Per-question ranks</h3>
+<table>
+<tr><th>Id</th><th>Kind</th><th>Question</th><th>Rank</th><th>Top section</th></tr>
+<tr><td>L1</td><td>lexical</td><td>How many PTO days do full-time employees earn?</td><td>1</td><td>Leave Policy &gt; Paid Time Off</td></tr><tr><td>L2</td><td>lexical</td><td>Page the on-call engineer within how many minutes for a Sev-1?</td><td>1</td><td>Incident Runbook &gt; Sev-1</td></tr><tr><td>L3</td><td>lexical</td><td>How many times are failed webhooks retried?</td><td>1</td><td>API Pricing FAQ &gt; Webhooks</td></tr><tr><td>L4</td><td>lexical</td><td>How many approvals does every pull request need?</td><td>1</td><td>Engineering Onboarding &gt; Pull Requests</td></tr><tr><td>L5</td><td>lexical</td><td>Where is the guest Wi-Fi password printed?</td><td>1</td><td>Office Wi-Fi &gt; Guest Network</td></tr><tr><td>L6</td><td>lexical</td><td>What is the meal reimbursement cap in PHP?</td><td>1</td><td>Reimbursement &gt; Meals</td></tr><tr><td>L7</td><td>lexical</td><td>What time do database backups run?</td><td>1</td><td>Backups &gt; Schedule</td></tr><tr><td>L8</td><td>lexical</td><td>What are the front desk opening hours?</td><td>1</td><td>Front Desk &gt; Hours</td></tr><tr><td>P1</td><td>paraphrase</td><td>How many vacation days do staff receive each year?</td><td>2</td><td>Leave Policy &gt; Sick Leave</td></tr><tr><td>P2</td><td>paraphrase</td><td>When is the nightly database copy job?</td><td>1</td><td>Backups &gt; Schedule</td></tr>
+</table>
+
+<h2>6. Findings and interpretation</h2>
+<p>The lexical set is a clean 8/8. Every question that reuses a distinctive phrase from the sample policies (18 PTO, 15 minutes, 5 times, 2 approvals, router label, 25000, 02:30, 09:00) was rank 1, and the section breadcrumb matched the heading that contains that phrase. Direct BM25 over 16 chunks is about a tenth of a millisecond. The webhook round trip is about 120–220 ms, so almost all of the user-visible time is n8n, Caddy, and JSON, not the ranking code.</p>
+<p>The paraphrase "How many vacation days do staff receive each year?" is the miss that matters. The policy says "PTO", not "vacation". BM25 ranked <code>Leave Policy &gt; Sick Leave</code> first and the PTO section second (MRR contribution 0.5). The other paraphrase, "nightly database copy job", still hit the backup schedule at rank 1 because "database" is shared. Hit@1 of 0.50 on two paraphrases is a small sample, and it is enough to show the boundary: this node is a lexical gate, not a semantic search. Project 3's embeddings are the right tool when the user's words and the document's words differ. This node is the right tool when you need a deterministic, inspectable rank and a hard check that citation numbers are real.</p>
+<p>The live grounded call returned section <code>Leave Policy &gt; Paid Time Off</code>. The refusal call stayed <code>grounded: false</code>. The invented marker <code>[9]</code> was removed. Those three results are the behavior the workflow is for.</p>
+
+<h2>7. Practical usage</h2>
+<ul>
+<li>Policy desk: a form submits the handbook text, a question, and a drafted answer. The webhook returns whether the draft's citations resolve.</li>
+<li>AI node in the middle: Ground's <code>prompt</code> field is the input to an AI Agent or HTTP node. Check Citations runs on the model's text before the user sees it.</li>
+<li>Idempotent re-chunk: the content SHA-256 changes only when the normalized text changes, so a later workflow can skip work when the hash matches.</li>
+<li>As a tool: the node sets <code>usableAsTool</code>, so an AI Agent node on the same canvas can call Chunk or Retrieve.</li>
+</ul>
+<p>Example body, also saved as <code>sample-docs/webhook-pto.json</code>:</p>
+<pre><code>curl.exe -k -X POST https://localhost:8443/webhook/doc-grounding ^
+  -H "Content-Type: application/json" ^
+  --data-binary "@sample-docs\webhook-pto.json"</code></pre>
+
+<h2>8. Pros, cons, and limitations</h2>
+<table>
+<tr><th>Pros</th><th>Cons and limitations</th></tr>
+<tr><td>Runs inside the n8n you already operate. No second stack and no fee.</td><td>BM25 misses synonyms. "Vacation" did not outrank the sick-leave section.</td></tr>
+<tr><td>Citation checks are deterministic. An invented <code>[9]</code> cannot survive.</td><td>The node does not extract PDF text and does not call a model.</td></tr>
+<tr><td>Unit-tested without Docker, then verified live on n8n 3.5.8.</td><td>The labeled set is 10 questions on 8 short policies. It is a demonstration, not a benchmark of a large corpus.</td></tr>
+<tr><td>Input size, chunk count, and the citation pattern are capped.</td><td>One shared workflow. The webhook has no login of its own.</td></tr>
+<tr><td>English-oriented tokenizer. Overlap does not cross headings.</td><td>No conversation memory. Each call is independent.</td></tr>
+</table>
+
+<h2>9. Security and secrets</h2>
+<p>Full table: <code>SECURITY.md</code>. Short version: no secrets in the repo, no network and no filesystem inside the node, no <code>eval</code>, length caps, citation regex bounded, unverified-npm installs left disabled. Two warnings: npm audit findings exist only in the dev type package and are not copied into n8n; the localhost webhook is open to anyone who can reach port 8443.</p>
+
+<h2>10. Troubleshooting</h2>
+<p>See <code>docs/TROUBLESHOOTING.md</code>. The two failures hit while building this release, and the scripts were changed because of them:</p>
+<ul>
+<li><code>npm ci</code> on Windows can fail with <code>EBUSY</code> while deleting <code>node_modules</code>. The build script skips install when TypeScript is already present.</li>
+<li>This n8n image drops all capabilities, and <code>/tmp</code> is sticky, so a later install cannot delete another user's files there. Staging uses a new <code>/tmp/dgstage-&lt;time&gt;</code> directory.</li>
+<li>n8n 3 publish from the CLI will not republish an already active workflow. The import script unpublishes first, imports, publishes, then restarts n8n.</li>
+</ul>
+
+<h2>11. Hardware and cost</h2>
+<table>
+<tr><th>Resource</th><th>This project</th></tr>
+<tr><td>Extra containers</td><td>None. The node runs in the existing <code>n8n</code> process.</td></tr>
+<tr><td>n8n container memory during the live check</td><td>676.6MiB / 7.621GiB</td></tr>
+<tr><td>Compiled node on disk</td><td>46.6 KB under <code>dist/</code></td></tr>
+<tr><td>CPU for chunk + BM25</td><td>Mean under 1 ms on this PC for the 16-chunk sample</td></tr>
+<tr><td>GPU</td><td>Not used</td></tr>
+<tr><td>Monthly software cost</td><td>$0. Node.js, n8n community edition, and this package are free.</td></tr>
+</table>
+<p>The memory figure is the whole n8n container, which also hosts every other workflow. The node does not add a database or a model download.</p>
+
+<h2>12. Version and changelog</h2>
+<p>Version <strong>1.0.0</strong> (15 December 2026). See <code>CHANGELOG.md</code>. This is the first release: the node, the Windows scripts, the workflow, the measured evidence, this report, and the deck.</p>
+
+<h2>13. Potential and next steps</h2>
+<ol>
+<li>Publish the tarball to npm under your account, then ask n8n to verify it so other instances can install it without the custom-directory copy.</li>
+<li>Add a semantic mode that calls a local embedding endpoint, and keep BM25 as the offline default.</li>
+<li>Accept PDF bytes in a binary property and extract a text layer before chunking.</li>
+<li>Add webhook authentication in the sample workflow before anyone exposes port 8443 past localhost.</li>
+<li>Grow the labeled set past 10 questions, including Filipino and Cebuano paraphrases, before quoting a retrieval percentage in a product claim.</li>
+</ol>
+
+<h2>14. Demo</h2>
+<p><code>demo/demo.mp4</code> and <code>demo/demo.gif</code> show the workflow, the live HTTP 200 result, and the Hit@1 split. Rebuild with <code>py -3 docs/build_portfolio.py</code> after <code>verify.ps1</code>.</p>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.0.0 — 2026-12-15
+
+First release of the Doc Grounding custom node.
+
+- TypeScript node `CUSTOM.docGrounding` with Chunk, Retrieve, Ground, and Check Citations.
+- BM25 retrieval, heading-aware chunking, and citation post-checks. No network calls and no API key.
+- Windows PowerShell scripts to build, install into self-hosted n8n 3.5.8, publish the webhook workflow, and verify.
+- Install path is `/home/node/.n8n/custom`. Unverified community-package installs stay disabled.
+- Measured on this PC: 31/31 unit tests, lexical Hit@1 8/8, live webhook 3/3 HTTP 200.
