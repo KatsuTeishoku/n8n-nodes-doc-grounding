@@ -24,7 +24,7 @@ Python 3.11, Pillow, and python-pptx are only needed to rebuild the PDF, the dec
 
 ## Windows 11 quick start
 
-Open PowerShell in this folder. Project 1 must already be running (`docker ps` shows `n8n`).
+Project 1 must already be running (`docker ps` shows `n8n`). From Command Prompt in this folder, `startDocGrounding.cmd` builds the node if needed and installs it. `stopDocGrounding.cmd` removes the node. Workflows stay in the database. The same steps in PowerShell:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
